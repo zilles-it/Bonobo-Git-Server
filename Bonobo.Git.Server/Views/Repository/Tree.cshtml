@@ -66,8 +66,9 @@
 
             function detailsLoaded(model) {
                 $("#files tbody > tr").each(function (index) {
-                    $(this).find(".message").html(model.Files[index].CommitMessage);
-                    $(this).find(".date").html(model.Files[index].CommitDateString);
+                    // Commit messages come from repository content: insert as text, never as HTML
+                    $(this).find(".message").text(model.Files[index].CommitMessage);
+                    $(this).find(".date").text(model.Files[index].CommitDateString);
                 });
             }
         });
