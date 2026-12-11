@@ -1,5 +1,7 @@
 ﻿using Bonobo.Git.Server.Security;
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Web.Mvc;
 using Unity;
 
@@ -22,6 +24,15 @@ namespace Bonobo.Git.Server
                 var urlhelper = new UrlHelper(filterContext.RequestContext);
                 if (Guid.TryParse(filterContext.Controller.ControllerContext.RouteData.Values["id"].ToString(), out repoId))
                 {
+                    // The permission check uses the id from the route, but model binding takes "id" from
+                    // the first value provider that has it (form data wins over route data). Reject requests
+                    // where those differ, otherwise an action would run against a repository that was never checked.
+                    if (!BoundIdMatchesRouteId(filterContext.Controller.ValueProvider, repoId))
+                    {
+                        filterContext.Result = new RedirectResult(urlhelper.Action("Unauthorized", "Home"));
+                        return;
+                    }
+
                     Guid userId = filterContext.HttpContext.User.Id();
 
                     var requiredAccess = RequiresRepositoryAdministrator
@@ -51,6 +62,27 @@ namespace Bonobo.Git.Server
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Checks that every value model binding could use for "id" is the repository id from the route.
+        /// </summary>
+        public static bool BoundIdMatchesRouteId(IValueProvider valueProvider, Guid routeRepositoryId)
+        {
+            var result = valueProvider == null ? null : valueProvider.GetValue("id");
+            if (result == null)
+            {
+                return true;
+            }
+
+            var values = result.RawValue as string[]
+                ?? new[] { Convert.ToString(result.RawValue, CultureInfo.InvariantCulture) };
+
+            return values.All(value =>
+            {
+                Guid boundId;
+                return Guid.TryParse(value, out boundId) && boundId == routeRepositoryId;
+            });
         }
     }
 }

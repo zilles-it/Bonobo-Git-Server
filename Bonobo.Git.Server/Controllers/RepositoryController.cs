@@ -9,6 +9,7 @@ using Ionic.Zip;
 using MimeTypes;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Principal;
@@ -74,6 +75,11 @@ namespace Bonobo.Git.Server.Controllers
         [WebAuthorizeRepository(RequiresRepositoryAdministrator = true)]
         public ActionResult Edit(RepositoryDetailModel model)
         {
+            if (model == null || !MatchesRouteRepositoryId(model.Id))
+            {
+                return RedirectToAction("Unauthorized", "Home");
+            }
+
             if (ModelState.IsValid)
             {
                 var currentUserIsInAdminList = model.PostedSelectedAdministrators != null && model.PostedSelectedAdministrators.Contains(User.Id());
@@ -170,7 +176,7 @@ namespace Bonobo.Git.Server.Controllers
                     }
                     else
                     {
-                        RepositoryRepository.Delete(model.Id);
+                        RepositoryRepository.Delete(repo_model.Id);
                         ModelState.AddModelError("", Resources.Repository_Create_DirectoryExists);
                     }
                 }
@@ -194,6 +200,11 @@ namespace Bonobo.Git.Server.Controllers
         [WebAuthorizeRepository(RequiresRepositoryAdministrator = true)]
         public ActionResult Delete(RepositoryDetailModel model)
         {
+            if (model != null && !MatchesRouteRepositoryId(model.Id))
+            {
+                return RedirectToAction("Unauthorized", "Home");
+            }
+
             if (model != null)
             {
                 var repo = RepositoryRepository.GetRepository(model.Id);
@@ -547,6 +558,11 @@ namespace Bonobo.Git.Server.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Clone(Guid id, RepositoryDetailModel model)
         {
+            if (!MatchesRouteRepositoryId(id))
+            {
+                return RedirectToAction("Unauthorized", "Home");
+            }
+
             if (!RepositoryPermissionService.HasCreatePermission(User.Id()))
             {
                 return RedirectToAction("Unauthorized", "Home");
@@ -593,7 +609,7 @@ namespace Bonobo.Git.Server.Controllers
                     }
                     else
                     {
-                        RepositoryRepository.Delete(model.Id);
+                        RepositoryRepository.Delete(repo_model.Id);
                         ModelState.AddModelError("", Resources.Repository_Create_DirectoryExists);
                     }
                 }
@@ -660,6 +676,17 @@ namespace Bonobo.Git.Server.Controllers
         {
             new RepositorySynchronizer().Run();
             return RedirectToAction("Index");
+        }
+
+        /// <summary>
+        /// WebAuthorizeRepository checks the id from the route. Posted models carry their own Id,
+        /// so actions that write must make sure it is the repository that was checked.
+        /// </summary>
+        private bool MatchesRouteRepositoryId(Guid id)
+        {
+            Guid routeId;
+            return Guid.TryParse(Convert.ToString(RouteData.Values["id"], CultureInfo.InvariantCulture), out routeId)
+                && routeId == id;
         }
 
         private void PopulateAddressBarData(string path)

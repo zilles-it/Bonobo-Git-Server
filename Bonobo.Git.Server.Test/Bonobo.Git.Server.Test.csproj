@@ -170,6 +170,8 @@
     <Compile Include="Unit\DatabaseUpdateTestsSqlite.cs" />
     <Compile Include="Unit\DatabaseUpdateTestsSqlServer.cs" />
     <Compile Include="Unit\PathEncoderTest.cs" />
+    <Compile Include="Unit\SafeMarkdownTest.cs" />
+    <Compile Include="Unit\WebAuthorizeRepositoryAttributeTest.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="TestCategories.cs" />
     <Compile Include="Unit\PasswordServiceTest.cs" />
